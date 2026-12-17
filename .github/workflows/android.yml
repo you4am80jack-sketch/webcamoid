@@ -45,25 +45,19 @@ jobs:
           -e ENABLE_ADS=${{ matrix.enable_ads }}
           -e DAILY_BUILD=1
         run: |
+          set -e
           cd /sources
-          echo
-          echo Install dependencies
-          echo
+          pacman -Sy --noconfirm jdk21-openjdk
+          echo "Install dependencies"
           chmod +x ports/ci/android/install_deps.sh
           ./ports/ci/android/install_deps.sh
-          echo
-          echo Daily Build
-          echo
+          echo "Daily Build"
           chmod +x ports/ci/android/build.sh
           ./ports/ci/android/build.sh
-          echo
-          echo Daily Deploy
-          echo
+          echo "Daily Deploy"
           chmod +x ports/ci/android/deploy.sh
           ./ports/ci/android/deploy.sh
-          echo
-          echo Compress files
-          echo
+          echo "Compress files"
           chmod +x ports/ci/android/compress.sh
           ./ports/ci/android/compress.sh
     - name: Upload APK to GitHub
