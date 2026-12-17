@@ -11,31 +11,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build openjdk-17-jdk python3-pip git
-          pip install -U pip cmake==3.28.3
+          pip install -U pip aqtinstall cmake==3.28.3
 
       - name: Setup Android SDK and NDK
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34" "ndk;27.0.12077973"
 
-      - name: Install Qt Host
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: '6.8.2'
-          host: 'linux'
-          target: 'desktop'
-          arch: 'gcc_64'
-          dir: '${{ github.workspace }}/Qt'
-          cache: true
-
-      - name: Install Qt Android 32-bit
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: '6.8.2'
-          host: 'linux'
-          target: 'android'
-          arch: 'android_armv7'
-          dir: '${{ github.workspace }}/Qt'
-          cache: true
+      - name: Install Qt 6.5.3 - Dono wali
+        run: |
+          aqt install-qt linux desktop 6.5.3 gcc_64 -O "$PWD/Qt"
+          aqt install-qt linux android 6.5.3 android_armv7 -O "$PWD/Qt"
 
       - name: Build APK
         run: |
@@ -43,9 +28,9 @@ jobs:
           export ANDROID_NDK="$ANDROID_HOME/ndk/27.0.12077973"
           export ANDROID_NDK_ROOT="$ANDROID_NDK"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          export QT_HOST_PATH="$PWD/Qt/6.8.2/gcc_64"
-          export PATH="$HOME/.local/bin:$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_NDK:$PWD/Qt/6.8.2/gcc_64/bin:$PWD/Qt/6.8.2/android_armv7/bin:$PATH"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DANDROID_ABI=armeabi-v7a -DANDROID_PLATFORM=24 -DANDROID_NDK="$ANDROID_NDK" -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" -DCMAKE_FIND_ROOT_PATH="$PWD/Qt/6.8.2/android_armv7" -DQT_HOST_PATH="$PWD/Qt/6.8.2/gcc_64" -DANDROID_SDK="$ANDROID_HOME"
+          export QT_HOST_PATH="$PWD/Qt/6.5.3/gcc_64"
+          export PATH="$HOME/.local/bin:$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_NDK:$PWD/Qt/6.5.3/gcc_64/bin:$PWD/Qt/6.5.3/android_armv7/bin:$PATH"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DANDROID_ABI=armeabi-v7a -DANDROID_PLATFORM=24 -DANDROID_NDK="$ANDROID_NDK" -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" -DCMAKE_FIND_ROOT_PATH="$PWD/Qt/6.5.3/android_armv7" -DQT_HOST_PATH="$PWD/Qt/6.5.3/gcc_64" -DANDROID_SDK="$ANDROID_HOME"
           cmake --build build --parallel $(nproc)
           mkdir -p keystores
           keytool -genkey -v -keystore keystores/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
