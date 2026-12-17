@@ -12,36 +12,26 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build openjdk-17-jdk python3-pip git
-          pip install -U pip aqtinstall cmake==3.28.3
+          sudo apt-get install -y ninja-build openjdk-17-jdk python3-pip git wget p7zip-full
+          pip install -U pip cmake==3.28.3
 
-      - name: Setup Android SDK, NDK and Qt for 32-bit
+      - name: Build APK with Official Wiki Script
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34" "ndk;27.0.12077973"
-          # 1. Pehle Computer wali Qt - Ye missing thi
-          aqt install-qt linux desktop 6.7.2 gcc_64 -O "$PWD/Qt"
-          # 2. Phir Android wali Qt - 32-bit
-          aqt install-qt linux android 6.7.2 android_armv7 -O "$PWD/Qt"
-
-      - name: Compile and Package APK for Redmi A3 32-bit
-        run: |
+          # Wiki ke mutabiq env set karna zaroori hai
           export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-          export ANDROID_NDK="$ANDROID_HOME/ndk/27.0.12077973"
-          export ANDROID_NDK_ROOT="$ANDROID_NDK"
-          export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          # Yahan Host Qt ka rasta batana zaroori hai
-          export QT_HOST_PATH="$PWD/Qt/6.7.2/gcc_64"
-          export PATH="$HOME/.local/bin:$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_NDK:$PWD/Qt/6.7.2/gcc_64/bin:$PWD/Qt/6.7.2/android_armv7/bin:$PATH"
-          cmake --version
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DANDROID_ABI=armeabi-v7a -DANDROID_PLATFORM=24 -DANDROID_NDK="$ANDROID_NDK" -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" -DCMAKE_FIND_ROOT_PATH="$PWD/Qt/6.7.2/android_armv7" -DQT_HOST_PATH="$PWD/Qt/6.7.2/gcc_64" -DANDROID_SDK="$ANDROID_HOME"
-          cmake --build build --parallel $(nproc)
-          mkdir -p keystores
-          keytool -genkey -v -keystore keystores/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          printf "[System]\nsdkBuildToolsRevision = 34.0.0\n" > sdkbt.conf
-          python3 DeployTools/deploy.py -d "build/android-build" -c "build/package_info.conf" -c "build/package_info_android.conf" -c "$PWD/sdkbt.conf" -o packages
+          export TARGET_ARCHS="armeabi-v7a"
+          export ANDROID_PLATFORM=24
+          export QTVER=6.8.2
+          export QTVER_ANDROID=6.8.2
+          export NJOBS=$(nproc)
+          # Yehi official script hai
+          bash ports/ci/android/build.sh
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: webcamoid-32bit-redmi-a3-apk
-          path: packages/*
+          path: |
+            build/packages/*
+            packages/*
+            build-*/packages/*
